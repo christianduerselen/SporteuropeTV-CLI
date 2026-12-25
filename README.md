@@ -18,6 +18,9 @@ installation is needed. On Linux:
     curl -L -o setv https://github.com/christianduerselen/SporteuropeTV-CLI/releases/latest/download/setv-linux-x64
     chmod +x setv
 
+Beta versions are pre-releases: they are on the
+[releases page](https://github.com/christianduerselen/SporteuropeTV-CLI/releases), not behind `latest`.
+
 Or build it yourself with the [.NET 10 SDK](https://dotnet.microsoft.com/download), as a .NET tool:
 
     dotnet pack src/Setv -c Release
@@ -168,10 +171,11 @@ The tests run against a stand-in for the API and cover sign-in, session renewal,
 request bodies, time conversion and the hiding of secrets.
 
 Versions follow [Nerdbank.GitVersioning](https://github.com/dotnet/Nerdbank.GitVersioning): `version.json`
-holds major and minor, the patch number is the count of commits since that file last changed, and every
-build carries its commit id (`setv --version`, e.g. `0.2.7+1a2b3c4d5e`). To release, run the *Release*
-workflow on `main` (`gh workflow run release.yml`): it creates the tag `v<version>` and a GitHub release
-with the executables. The same executables can be built locally:
+holds the version, `{height}` in it is the count of commits since that file last changed, and every
+build carries its commit id (`setv --version`, e.g. `1.0.0-beta1.7+1a2b3c4d5e`). To release, run the
+*Release* workflow on `main` (`gh workflow run release.yml`): it creates the tag `v<version>` and a GitHub
+release with the executables. A version with a prerelease part such as `-beta1.7` becomes a GitHub
+pre-release, which the `releases/latest` links above skip. The same executables can be built locally:
 
     dotnet publish src/Setv -c Release -r linux-x64 --self-contained -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true
 

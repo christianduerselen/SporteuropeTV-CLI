@@ -24,7 +24,8 @@ jobs:
       - run: dotnet test --configuration Release
       - name: Determine version
         id: version
-        run: echo "version=$(dotnet msbuild src/Setv -nologo -t:GetBuildVersion -getProperty:BuildVersionSimple)" >> "$GITHUB_OUTPUT"
+        # The package version is the full SemVer 2 version, including a prerelease part such as -beta1.4.
+        run: echo "version=$(dotnet msbuild src/Setv -nologo -t:GetBuildVersion -getProperty:NuGetPackageVersion)" >> "$GITHUB_OUTPUT"
       - name: Publish executables
         run: |
           for rid in win-x64 linux-x64 linux-arm64; do
@@ -41,4 +42,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}
-        run: gh release create "v$VERSION" release/* --target "$GITHUB_SHA" --title "setv $VERSION" --generate-notes
+        # A version with a prerelease part becomes a GitHub pre-release, which "releases/latest" skips.
+        run: |
+          prerelease=""
+          case "$VERSION" in *-*) prerelease="--prerelease" ;; esac
+          gh release create "v$VERSION" release/* --target "$GITHUB_SHA" --title "setv $VERSION" --generate-notes $prerelease
