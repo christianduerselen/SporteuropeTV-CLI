@@ -2,7 +2,8 @@ name: Release
 
 # Started by hand: Actions > Release > Run workflow, or "gh workflow run release.yml".
 # Builds main, takes the version from version.json and the git history (Nerdbank.GitVersioning) and
-# publishes the GitHub release v<version> with self-contained single-file executables. Because the
+# publishes the GitHub release v<version> with self-contained single-file executables and the .NET tool
+# package. "setv self-update" relies on the file names and on SHA256SUMS written here. Because the
 # workflow creates the tag itself, tag and built version cannot drift apart.
 on:
   workflow_dispatch:
@@ -26,7 +27,7 @@ jobs:
         id: version
         # The package version is the full SemVer 2 version, including a prerelease part such as -beta1.4.
         run: echo "version=$(dotnet msbuild src/Setv -nologo -t:GetBuildVersion -getProperty:NuGetPackageVersion)" >> "$GITHUB_OUTPUT"
-      - name: Publish executables
+      - name: Publish executables and package
         run: |
           for rid in win-x64 linux-x64 linux-arm64; do
             dotnet publish src/Setv --configuration Release --runtime "$rid" --self-contained \
@@ -37,7 +38,8 @@ jobs:
           cp publish/win-x64/setv.exe release/setv-win-x64.exe
           cp publish/linux-x64/setv release/setv-linux-x64
           cp publish/linux-arm64/setv release/setv-linux-arm64
-          (cd release && sha256sum setv-* > SHA256SUMS)
+          dotnet pack src/Setv --configuration Release --output release
+          (cd release && sha256sum setv-* *.nupkg > SHA256SUMS)
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}

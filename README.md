@@ -21,12 +21,36 @@ installation is needed. On Linux:
 Beta versions are pre-releases: they are on the
 [releases page](https://github.com/christianduerselen/SporteuropeTV-CLI/releases), not behind `latest`.
 
-Or build it yourself with the [.NET 10 SDK](https://dotnet.microsoft.com/download), as a .NET tool:
+With the [.NET 10 SDK](https://dotnet.microsoft.com/download) it can instead be installed as a .NET tool.
+Every release carries the package `SporteuropeTV.Cli.<version>.nupkg`; download it into a folder and run:
+
+    dotnet tool install --global SporteuropeTV.Cli --add-source <folder> --version <version>
+
+Or build the package yourself:
 
     dotnet pack src/Setv -c Release
-    dotnet tool install --global SporteuropeTV.Cli --add-source artifacts
+    dotnet tool install --global SporteuropeTV.Cli --add-source artifacts --prerelease
 
 To run from the source tree without installing: `dotnet run --project src/Setv -- <command>`.
+
+## Updating
+
+A release executable replaces itself:
+
+    setv self-update            move to the newest release
+    setv self-update --check    only say whether there is one
+    setv self-update --to 1.0.0 move to exactly this version, also an older one
+
+Without `--pre` only final releases count - unless the running version is a beta itself, then betas count
+too. The download comes from the [releases](https://github.com/christianduerselen/SporteuropeTV-CLI/releases)
+of this repository, is compared with the `SHA256SUMS` of the same release and is asked for its version
+before it takes the place of the running file; if any of that fails, nothing is changed. The checksum
+catches a damaged download. It does not protect against a release that was tampered with at the source,
+because it comes from the same place. The folder of the executable must be writable. On Windows the
+replaced file stays next to the new one as `setv.old.exe` until the next start.
+
+An installation as a .NET tool is not touched by `self-update`, because dotnet keeps records of it. There
+the command names the package to download and the `dotnet tool update` call to run instead.
 
 ## Signing in
 
@@ -86,6 +110,7 @@ least recently has to make room, which may be a person's phone or browser.
     setv delete <id> [--allow-published] [--yes]   delete a post for good
     setv config                   show defaults and file locations
     setv config set <key> <value> | setv config unset <key>
+    setv self-update [--check] [--pre] [--to <version>]   replace this executable with a release
 
 `setv <command> --help` describes every option.
 
@@ -113,7 +138,7 @@ A rejected sign-in is never repeated automatically, because repeated failures ca
 
 ## JSON output
 
-Every command except `login`, `logout` and `config` takes `--json`, and then prints nothing but JSON on
+Every command except `login`, `logout` and `config` takes `--json` (see `--help` for the fields of `self-update`), and then prints nothing but JSON on
 standard output. Notices and errors go to standard error, and the [exit code](#exit-codes) says whether it worked.
 
 The read commands print the platform's own answer (times in UTC, secrets hidden). The writing commands
@@ -224,13 +249,13 @@ Base `https://api.sporteurope.tv/api`, cookie session (`cs`). Writing calls send
     dotnet test
 
 The tests run against a stand-in for the API and cover sign-in, session renewal, the device limit,
-request bodies, time conversion and the hiding of secrets.
+request bodies, time conversion, the hiding of secrets and the choice and verification of an update.
 
 Versions follow [Nerdbank.GitVersioning](https://github.com/dotnet/Nerdbank.GitVersioning): `version.json`
 holds the version, `{height}` in it is the count of commits since that file last changed, and every
 build carries its commit id (`setv --version`, e.g. `1.0.0-beta1.7+1a2b3c4d5e`). To release, run the
 *Release* workflow on `main` (`gh workflow run release.yml`): it creates the tag `v<version>` and a GitHub
-release with the executables. A version with a prerelease part such as `-beta1.7` becomes a GitHub
+release with the executables, the .NET tool package and their checksums. A version with a prerelease part such as `-beta1.7` becomes a GitHub
 pre-release, which the `releases/latest` links above skip. The same executables can be built locally:
 
     dotnet publish src/Setv -c Release -r linux-x64 --self-contained -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true

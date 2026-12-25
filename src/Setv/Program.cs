@@ -2,9 +2,12 @@ using System.CommandLine;
 using System.Text;
 using SporteuropeTV.Cli;
 using SporteuropeTV.Cli.Commands;
+using SporteuropeTV.Cli.Update;
 
 Console.OutputEncoding = Encoding.UTF8;
 if (Console.IsInputRedirected) Console.InputEncoding = Encoding.UTF8; // a piped password may contain non-ASCII characters
+
+SelfUpdater.RemoveLeftover(); // what a self-update on Windows had to leave behind
 
 var root = new RootCommand("Unofficial command-line client for the creator area of sporteurope.tv.")
 {
@@ -21,6 +24,7 @@ var root = new RootCommand("Unofficial command-line client for the creator area 
     WriteCommands.Unpublish(),
     WriteCommands.Delete(),
     ConfigCommand.Create(),
+    SelfUpdateCommand.Create(),
 };
 root.Options.Add(CommandSupport.Language);
 root.Options.Add(CommandSupport.TimeZone);

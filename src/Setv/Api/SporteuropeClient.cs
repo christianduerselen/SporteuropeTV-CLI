@@ -54,7 +54,7 @@ internal sealed class SporteuropeClient : IDisposable
         _cookies = store.Load();
         transport ??= new SocketsHttpHandler { UseCookies = false, AutomaticDecompression = DecompressionMethods.All };
         _http = new HttpClient(new CookieHandler(_cookies, transport));
-        _http.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent);
+        _http.DefaultRequestHeaders.UserAgent.ParseAdd(AppInfo.UserAgent);
     }
 
     /// <summary>Content language: sent as "lang" with every call and used for new posts.</summary>
@@ -225,15 +225,6 @@ internal sealed class SporteuropeClient : IDisposable
         ".gif" => "image/gif",
         _ => "image/jpeg",
     };
-
-    private static string UserAgent
-    {
-        get
-        {
-            var version = typeof(SporteuropeClient).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "0";
-            return $"setv/{version} (+https://github.com/christianduerselen/SporteuropeTV-CLI)";
-        }
-    }
 
     /// <summary>Signs in with the configured sign-in data, at most once per run. False when there is none.</summary>
     private async Task<bool> TrySignInAsync()
