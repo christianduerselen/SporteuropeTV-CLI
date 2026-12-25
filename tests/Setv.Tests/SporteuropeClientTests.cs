@@ -160,6 +160,18 @@ public sealed class SporteuropeClientTests : IDisposable
     }
 
     [Fact]
+    public async Task A_call_without_an_answer_body_such_as_delete_succeeds()
+    {
+        using var client = Client(Valid);
+
+        var answer = await client.CallAsync("DELETE", "frontend/personal/assets/post-1");
+
+        Assert.Null(answer);
+        Assert.Equal("tok==", _api.LastXsrfHeader);
+        Assert.Contains("DELETE /api/frontend/personal/assets/post-1", _api.Calls);
+    }
+
+    [Fact]
     public async Task Signing_out_ends_the_session_on_the_platform_and_locally()
     {
         using (var client = Client())

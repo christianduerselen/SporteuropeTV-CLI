@@ -71,6 +71,7 @@ internal sealed class FakeSporteurope : HttpMessageHandler
             "/api/web/personal/user" => Answer(HttpStatusCode.OK, """{"user":{"name":"Test Creator","profile":{"id":"profile-1","name":"Test Channel","slug":"test"}}}"""),
             "/api/web/personal/devices" => Answer(HttpStatusCode.OK, DeviceList("LIST_DEVICES", 0).ToJsonString()),
             "/api/web/personal/auth/logout" => SignOut(),
+            "/api/frontend/personal/assets/post-1" when request.Method == HttpMethod.Delete => Answer(HttpStatusCode.NoContent, ""),
             "/api/frontend/personal/assets" when request.Method == HttpMethod.Post => Answer(HttpStatusCode.Created, """{"data":{"id":"new-1","status":"DRAFT"}}"""),
             _ => Answer(HttpStatusCode.NotFound, """{"message":"Not found."}"""),
         };

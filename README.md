@@ -83,6 +83,7 @@ least recently has to make room, which may be a person's phone or browser.
                 [--allow-published] [--yes]
     setv publish <id> [--yes]     publish a draft
     setv unpublish <id> [--yes]   take a post back to draft
+    setv delete <id> [--allow-published] [--yes]   delete a post for good
     setv config                   show defaults and file locations
     setv config set <key> <value> | setv config unset <key>
 
@@ -90,7 +91,8 @@ least recently has to make room, which may be a person's phone or browser.
 
 - **Writing commands are a dry run unless `--yes` is given.** The dry run prints the request that would be sent.
 - `create` always creates a draft. Publishing is a separate step.
-- `update` refuses to touch a post that is not a draft unless `--allow-published` is given.
+- `update` and `delete` refuse to touch a post that is not a draft unless `--allow-published` is given.
+- `delete` cannot be undone. The platform may still list the post for a few seconds after it confirmed the deletion.
 - `--start` is local time of this computer. A time with an offset (`2026-11-29T15:45+01:00`) is taken as is.
 - The read commands accept `--json` for the raw API answer. Stream keys, passphrases, tokens and the
   signed links that sign a device out are replaced by `<hidden>` in every output.
@@ -157,7 +159,7 @@ Base `https://api.sporteurope.tv/api`, cookie session (`cs`). Writing calls send
 | Devices | `GET web/personal/devices`; each entry carries a signed `delete_url` (`DELETE`) |
 | Account and channel | `GET web/personal/user` |
 | List posts | `GET frontend/personal/assets?page=&per_page=` |
-| Read / change a post | `GET` / `PUT frontend/personal/assets/{id}` (`PUT` takes the complete post) |
+| Read / change / delete a post | `GET` / `PUT` / `DELETE frontend/personal/assets/{id}` (`PUT` takes the complete post) |
 | Create a post | `POST frontend/personal/assets` |
 | Stream inputs | `GET frontend/personal/livestreams` |
 | Upload an image | `POST frontend/personal/media-files/images` returns `upload_url`; then multipart `POST` with field `file` |

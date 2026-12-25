@@ -1,4 +1,4 @@
-﻿using System.CommandLine;
+using System.CommandLine;
 using System.Text;
 using SporteuropeTV.Cli;
 using SporteuropeTV.Cli.Commands;
@@ -19,6 +19,7 @@ var root = new RootCommand("Unofficial command-line client for the creator area 
     WriteCommands.Update(),
     WriteCommands.Publish(),
     WriteCommands.Unpublish(),
+    WriteCommands.Delete(),
     ConfigCommand.Create(),
 };
 root.Options.Add(CommandSupport.Language);

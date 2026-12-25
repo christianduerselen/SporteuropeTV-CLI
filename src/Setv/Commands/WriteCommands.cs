@@ -5,7 +5,7 @@ using SporteuropeTV.Cli.Api;
 namespace SporteuropeTV.Cli.Commands;
 
 /// <summary>
-/// Commands that change something: create, update, publish, unpublish. All of them are a dry run unless
+/// Commands that change something: create, update, publish, unpublish, delete. All of them are a dry run unless
 /// --yes is given, so that nothing reaches the channel by accident.
 /// </summary>
 internal static class WriteCommands
@@ -100,6 +100,37 @@ internal static class WriteCommands
     public static Command Publish() => SetStatus("publish", "Publish a draft (status PUBLISHED).", "PUBLISHED");
 
     public static Command Unpublish() => SetStatus("unpublish", "Take a post back to draft (status DRAFT).", "DRAFT");
+
+    public static Command Delete()
+    {
+        var id = CommandSupport.AssetId();
+        var allowPublished = new Option<bool>("--allow-published") { Description = "Also delete a post that is not a draft, i.e. one the audience can already see." };
+        var command = new Command("delete", "Delete a post. This cannot be undone.") { id, allowPublished, CommandSupport.Yes };
+        command.SetAction((parse, _) => CommandSupport.WithSessionAsync(parse, async (session, _) =>
+        {
+            var assetId = parse.GetRequiredValue(id);
+            var asset = await session.AssetAsync(assetId);
+            var status = asset.Str("status");
+            if (asset.Flag("currently_live"))
+                throw new SetvException("The post is live right now. It is not deleted.");
+            if (status != "DRAFT" && !parse.GetValue(allowPublished))
+                throw new SetvException($"The post has status {status}. Posts that are not drafts are only deleted with --allow-published.");
+
+            var summary = $"{asset.Str("id") ?? assetId} | {status} | {TimeFormat.ToLocalDisplay(asset.Str("content_start_date"))} | {asset.Str("name")}";
+            if (!parse.GetValue(CommandSupport.Yes))
+            {
+                Console.WriteLine("DRY RUN - nothing was deleted. With --yes this post is deleted for good:");
+                Console.WriteLine(summary);
+                return;
+            }
+
+            await session.CallAsync("DELETE", $"frontend/personal/assets/{Uri.EscapeDataString(assetId)}");
+            // Seen on the real site: the post is still returned for some seconds after the deletion was confirmed.
+            Console.WriteLine($"Deleted: {summary}");
+            Console.WriteLine("The platform may still list the post for a few seconds.");
+        }));
+        return command;
+    }
 
     private static Command SetStatus(string name, string description, string target)
     {
