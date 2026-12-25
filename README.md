@@ -34,13 +34,13 @@ Where the sign-in data comes from, first match wins:
 
 | | E-mail | Password |
 |---|---|---|
-| 1 | `setv login --email <address>` | `setv login --password-stdin` (first line of standard input) |
+| 1 | `setv login --email <address>` | `setv login --password-stdin` (first line of standard input) or `--password <password>` |
 | 2 | environment variable `SETV_EMAIL` | environment variable `SETV_PASSWORD` |
 | 3 | `setv config set email <address>` | output of the `credential-command` |
 | 4 | `username` in the output of the `credential-command` | prompt at the terminal (`setv login` only) |
 
-There is deliberately no `--password` option: command-line arguments show up in the process list and
-in the shell history.
+`--password` is there for completeness. A command-line argument shows up in the process list and in
+the shell history, so prefer one of the other ways where you can.
 
 **Unattended use.** With sources 2 or 3 in place no explicit `setv login` is needed. Any command signs
 in by itself when there is no session, and signs in again, once, when the session has expired.
@@ -67,7 +67,7 @@ least recently has to make room, which may be a person's phone or browser.
 
 ## Commands
 
-    setv login [--email <address>] [--password-stdin] [--replace-oldest-device]
+    setv login [--email <address>] [--password <password> | --password-stdin] [--replace-oldest-device]
     setv logout                   end the session on the platform and delete it locally
     setv whoami                   account and channel of the session
     setv devices                  devices signed in to the account, and the limit
@@ -117,13 +117,30 @@ A rejected sign-in is never repeated automatically, because repeated failures ca
 
 ## Files
 
-Everything is stored below `%LOCALAPPDATA%\setv-cli` (Linux: `~/.local/share/setv-cli`). Set the
-environment variable `SETV_HOME` to use another directory, for example to keep several accounts apart.
+**The tool stores data on your computer**, in one directory and nowhere else:
 
-- `session.json` - the session cookies. Treat the file like a password: whoever has it has access to
-  the account. On Windows it is encrypted for the current user (DPAPI), elsewhere it is readable by its
-  owner only.
-- `config.json` - the configuration above
+| Platform | Directory |
+|---|---|
+| Windows | `%LOCALAPPDATA%\setv-cli` |
+| Linux | `~/.local/share/setv-cli` |
+| any | the directory named by the environment variable `SETV_HOME`, if set |
+
+`setv config` prints the exact paths. The directory holds two files:
+
+| File | Content | Protection |
+|---|---|---|
+| `session.json` | The session cookies of the signed-in account. Whoever has this file has access to the account, without knowing the password. | Windows: encrypted for the current user (DPAPI), so it is useless on another machine or account. Linux: readable by its owner only, not encrypted. |
+| `config.json` | The [configuration](#configuration), including the e-mail address and the credential command if you set them. | None, plain text. |
+
+The password is never written to disk, and the tool sends nothing anywhere except to sporteurope.tv.
+
+- Keep the directory out of synced or shared folders (cloud drives, repositories) and decide deliberately
+  whether backups may contain it. That matters most for `SETV_HOME`, which you choose yourself.
+- On Linux and in containers, give the tool a user of its own or a private volume; the session file is
+  only as safe as that user's home directory.
+- `setv logout` ends the session on the platform and deletes `session.json`. To remove every trace of
+  the tool, sign out and delete the directory.
+- Use a separate `SETV_HOME` per account to keep several accounts apart.
 
 ## Interface used
 

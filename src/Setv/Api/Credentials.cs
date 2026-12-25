@@ -21,8 +21,7 @@ internal interface ICredentialProvider
 /// <summary>
 /// Finds the sign-in data for unattended use. E-mail: given value, then SETV_EMAIL, then the setting
 /// "email", then the credential command. Password: given value, then SETV_PASSWORD, then the credential
-/// command. There is deliberately no way to pass the password as a command-line argument, where it
-/// would end up in the process list and the shell history.
+/// command.
 /// </summary>
 internal sealed class CredentialProvider(Settings settings, string? email = null, string? password = null) : ICredentialProvider
 {

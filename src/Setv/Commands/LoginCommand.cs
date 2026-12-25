@@ -8,20 +8,26 @@ namespace SporteuropeTV.Cli.Commands;
 internal static class LoginCommand
 {
     private const string HowToProvide =
-        "Provide SETV_EMAIL and SETV_PASSWORD, pipe the password in with --password-stdin, " +
+        "Provide SETV_EMAIL and SETV_PASSWORD, pass --password or pipe the password in with --password-stdin, " +
         "or configure a credential command (setv config set credential-command ...).";
 
     public static Command Create()
     {
         var email = new Option<string?>("--email") { Description = "E-mail address of the account. Defaults to SETV_EMAIL, then the configured email." };
+        var password = new Option<string?>("--password") { Description = "Password of the account. Visible in the process list and the shell history; prefer --password-stdin or SETV_PASSWORD." };
         var passwordStdin = new Option<bool>("--password-stdin") { Description = "Read the password from standard input (first line)." };
         var replaceOldest = new Option<bool>("--replace-oldest-device") { Description = "If the account's device limit is reached, sign out the least recently used device to make room." };
-        var command = new Command("login", "Sign in to sporteurope.tv and store the session.") { email, passwordStdin, replaceOldest };
+        var command = new Command("login", "Sign in to sporteurope.tv and store the session.") { email, password, passwordStdin, replaceOldest };
         command.SetAction(async (parse, _) =>
         {
             var settings = CommandSupport.ResolveSettings(parse);
             var givenEmail = parse.GetValue(email);
-            var givenPassword = parse.GetValue(passwordStdin) ? ReadPasswordFromStdin() : null;
+            var givenPassword = parse.GetValue(password);
+            if (parse.GetValue(passwordStdin))
+            {
+                if (givenPassword is not null) throw new SetvException("Give either --password or --password-stdin, not both.");
+                givenPassword = ReadPasswordFromStdin();
+            }
             var provider = new CredentialProvider(settings, givenEmail, givenPassword);
             var credentials = provider.Resolve() ?? Prompt(settings, givenEmail);
 
