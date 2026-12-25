@@ -95,8 +95,8 @@ least recently has to make room, which may be a person's phone or browser.
 - `delete` cannot be undone. The platform may still list the post for a few seconds after it confirmed the deletion.
 - `--start` is read in the [time zone](#time-zone) of the tool. A time with an offset (`2026-11-29T15:45+01:00`) is
   taken as is.
-- The read commands accept `--json` for the raw API answer. Stream keys, passphrases, tokens and the
-  signed links that sign a device out are replaced by `<hidden>` in every output.
+- With `--json` the commands print [JSON](#json-output) instead of text. Stream keys, passphrases, tokens
+  and the signed links that sign a device out are replaced by `<hidden>` in every output.
 - Hashtags in a description become tags of the post on the platform.
 - Limits of the platform: title 10 to 250 characters, description 10 to 1200 characters.
 
@@ -111,6 +111,38 @@ least recently has to make room, which may be a person's phone or browser.
 
 A rejected sign-in is never repeated automatically, because repeated failures can lock an account.
 
+## JSON output
+
+Every command except `login`, `logout` and `config` takes `--json`, and then prints nothing but JSON on
+standard output. Notices and errors go to standard error, and the [exit code](#exit-codes) says whether it worked.
+
+The read commands print the platform's own answer (times in UTC, secrets hidden). The writing commands
+print a result of their own:
+
+    {
+      "command": "create",
+      "dry_run": false,
+      "changed": true,
+      "id": "a38be358-2b57-4f90-9093-1ad83717788e",
+      "status": "DRAFT",
+      "title": "League: Home vs. Away",
+      "start": "2026-11-29T14:45:00.000000Z",
+      "start_local": "2026-11-29T15:45:00+01:00",
+      "time_zone": "Europe/Berlin",
+      "edit_url": "https://sporteurope.tv/profil/einstellungen/creator/medien/a38be358-..."
+    }
+
+| Field | Meaning |
+|---|---|
+| `changed` | `true` only if the platform was really changed. `false` in a dry run and when there was nothing to do. |
+| `dry_run` | `true` when `--yes` was not given. |
+| `id`, `status`, `title`, `start` | The post as it is on the platform after the command. In a dry run that is the unchanged post; for `create` without `--yes` there is no post yet, so `id` and `status` are `null`. |
+| `start_local`, `time_zone` | The same start in the [time zone](#time-zone) of the tool. |
+| `request` | Dry run only: what `--yes` would send. |
+| `changes` | `update` only: which of `title`, `description`, `start`, `image` were given. |
+| `previous_status` | `publish` and `unpublish` only. |
+| `deleted` | `delete --yes` only; `status` is then `null`. |
+| `note` | A remark, e.g. that the post already had the wanted status. |
 ## Time zone
 
 The platform stores every start as a moment in UTC and shows it to each viewer in the viewer's own zone.

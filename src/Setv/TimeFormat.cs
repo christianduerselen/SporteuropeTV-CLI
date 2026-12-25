@@ -94,6 +94,12 @@ internal static class TimeFormat
         return $"{ToLocalDisplay(time, zone)} ({name}, UTC{sign}{offset.Duration():hh\\:mm})";
     }
 
+    /// <summary>A UTC timestamp of the API as ISO 8601 time in the zone, "2026-11-29T15:45:00+01:00"; null when there is none.</summary>
+    public static string? ToIsoInZone(string? apiTime, TimeZoneInfo? zone = null) =>
+        TryParseApi(apiTime, out var time)
+            ? TimeZoneInfo.ConvertTime(time, zone ?? Zone).ToString("yyyy-MM-dd'T'HH:mm:sszzz", CultureInfo.InvariantCulture)
+            : null;
+
     public static bool TryParseApi(string? apiTime, out DateTimeOffset time) =>
         DateTimeOffset.TryParse(apiTime, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out time);
 

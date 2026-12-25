@@ -19,6 +19,12 @@ internal static class CommandSupport
         Description = "Print the API answer as JSON (stream keys and other secrets are hidden).",
     };
 
+    /// <summary>--json of the writing commands, which print a result of their own instead of an API answer.</summary>
+    public static readonly Option<bool> JsonResult = new("--json")
+    {
+        Description = "Print the result as JSON: id, status, start, and whether anything was changed or it was a dry run.",
+    };
+
     public static readonly Option<bool> Yes = new("--yes", "-y")
     {
         Description = "Really send the change. Without it the command is a dry run that only shows what would be sent.",
