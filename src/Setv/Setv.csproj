@@ -1,0 +1,39 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>setv</AssemblyName>
+    <RootNamespace>SporteuropeTV.Cli</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>setv</ToolCommandName>
+    <PackageId>SporteuropeTV.Cli</PackageId>
+    <Version>0.1.0</Version>
+    <Authors>Christian Dürselen</Authors>
+    <Description>Unofficial command-line client for the creator area of sporteurope.tv: list, inspect, create and publish posts and livestreams.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageProjectUrl>https://github.com/christianduerselen/SporteuropeTV-CLI</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/christianduerselen/SporteuropeTV-CLI</RepositoryUrl>
+    <!-- NU5111: Playwright's driver ships helper scripts that NuGet would not run on install; they are not meant to. -->
+    <NoWarn>$(NoWarn);NU5111</NoWarn>
+    <PackageOutputPath>$(MSBuildThisFileDirectory)..\..\artifacts</PackageOutputPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+    <InternalsVisibleTo Include="Setv.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Playwright" Version="1.66.1" />
+    <PackageReference Include="System.CommandLine" Version="3.0.1" />
+  </ItemGroup>
+
+</Project>
