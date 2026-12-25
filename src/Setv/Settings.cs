@@ -18,23 +18,45 @@ internal static class AppPaths
         }
     }
 
-    /// <summary>Browser profile that holds the signed-in session. Equivalent to account access.</summary>
-    public static string Profile => Path.Combine(Home, "profile");
+    /// <summary>The session cookies. Equivalent to account access.</summary>
+    public static string SessionFile => Path.Combine(Home, "session.json");
 
     public static string ConfigFile => Path.Combine(Home, "config.json");
+}
+
+/// <summary>What to do when a sign-in is refused because the account's device limit is reached.</summary>
+internal enum DeviceLimitPolicy
+{
+    /// <summary>Report it and leave the devices alone.</summary>
+    Fail,
+
+    /// <summary>Sign out the device that was used least recently and sign in again.</summary>
+    ReplaceOldest,
 }
 
 /// <summary>User defaults, stored in <see cref="AppPaths.ConfigFile"/>.</summary>
 internal sealed record Settings
 {
+    public const string FailOnDeviceLimit = "fail", ReplaceOldestOnDeviceLimit = "replace-oldest";
+
     /// <summary>Content language of the posts: the language new posts are written in and API answers are localized to.</summary>
     public string Language { get; init; } = "de";
 
     /// <summary>Name or id of the stream input used by "create" when --livestream is not given.</summary>
     public string? DefaultLivestream { get; init; }
 
-    /// <summary>Browser channel for the session profile ("chrome", "msedge", ...) or "chromium" for Playwright's bundled browser.</summary>
-    public string Browser { get; init; } = "chrome";
+    /// <summary>E-mail address of the account, for signing in without a prompt.</summary>
+    public string? Email { get; init; }
+
+    /// <summary>Command that prints the password (or a JSON item with it), e.g. a password manager's CLI.</summary>
+    public string? CredentialCommand { get; init; }
+
+    /// <summary>"fail" or "replace-oldest", see <see cref="DeviceLimitPolicy"/>.</summary>
+    public string OnDeviceLimit { get; init; } = FailOnDeviceLimit;
+
+    [JsonIgnore]
+    public DeviceLimitPolicy DeviceLimitPolicy =>
+        OnDeviceLimit == ReplaceOldestOnDeviceLimit ? DeviceLimitPolicy.ReplaceOldest : DeviceLimitPolicy.Fail;
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {

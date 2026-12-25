@@ -2,39 +2,75 @@
 
 Unofficial command-line client for the creator area of [sporteurope.tv](https://sporteurope.tv): list and
 inspect the posts of your channel, create livestream posts as drafts, change them and publish them.
+It needs no browser and no user at the keyboard, so it can be driven by scripts and agents.
 
 The official Creator API of sporteurope.tv is read-only. This tool therefore uses the same internal web
-interface as the website itself, with the session of its own browser profile. That interface is
-undocumented and can change at any time. The project is not affiliated with sporteurope.tv.
-
-## How signing in works
-
-`setv login` opens a browser window in which you sign in by hand. The tool never sees or stores your
-password; afterwards it works with the session cookies of that browser profile only. Each sign-in counts
-as a device on the platform, so the tool keeps and reuses the session instead of signing in again.
-
-The profile lives outside of any synced folder (see [Files](#files)). Treat it like a password: whoever
-has the folder has access to the account.
-
-## Requirements
-
-- [.NET 10 SDK](https://dotnet.microsoft.com/download)
-- Google Chrome (default). Another Chromium browser can be configured with `setv config set browser msedge`.
-  With `setv config set browser chromium` the tool uses Playwright's own Chromium, which needs a one-time
-  download: `pwsh src/Setv/bin/Debug/net10.0/playwright.ps1 install chromium`.
+interface as the website itself. That interface is undocumented and can change at any time. The project
+is not affiliated with sporteurope.tv.
 
 ## Install
+
+Download the executable for your platform from the
+[latest release](https://github.com/christianduerselen/SporteuropeTV-CLI/releases/latest)
+(`setv-win-x64.exe`, `setv-linux-x64`, `setv-linux-arm64`). It is a single self-contained file; no .NET
+installation is needed. On Linux:
+
+    curl -L -o setv https://github.com/christianduerselen/SporteuropeTV-CLI/releases/latest/download/setv-linux-x64
+    chmod +x setv
+
+Or build it yourself with the [.NET 10 SDK](https://dotnet.microsoft.com/download), as a .NET tool:
 
     dotnet pack src/Setv -c Release
     dotnet tool install --global SporteuropeTV.Cli --add-source artifacts
 
-The package contains the browser driver for the platform it was packed on, so pack it on the kind of
-machine you install it on. To run from the source tree without installing: `dotnet run --project src/Setv -- <command>`.
+To run from the source tree without installing: `dotnet run --project src/Setv -- <command>`.
+
+## Signing in
+
+The tool signs in with e-mail address and password, the same way the website does, and then keeps the
+session (see [Files](#files)). The password itself is never stored.
+
+Where the sign-in data comes from, first match wins:
+
+| | E-mail | Password |
+|---|---|---|
+| 1 | `setv login --email <address>` | `setv login --password-stdin` (first line of standard input) |
+| 2 | environment variable `SETV_EMAIL` | environment variable `SETV_PASSWORD` |
+| 3 | `setv config set email <address>` | output of the `credential-command` |
+| 4 | `username` in the output of the `credential-command` | prompt at the terminal (`setv login` only) |
+
+There is deliberately no `--password` option: command-line arguments show up in the process list and
+in the shell history.
+
+**Unattended use.** With sources 2 or 3 in place no explicit `setv login` is needed. Any command signs
+in by itself when there is no session, and signs in again, once, when the session has expired.
+
+**Credential command.** A command line that prints the password, run through the system shell whenever
+the tool has to sign in. It may print just the password, or a JSON object with `password` and optionally
+`username` or `email`, bare or below `login`. The latter is what Bitwarden's `bw get item` prints:
+
+    setv config set credential-command "bw get item sporteurope.tv"
+
+(`bw` needs an unlocked vault, i.e. `BW_SESSION` in the environment.) The command is stored in the
+configuration file in the clear, so it must not contain a secret itself.
+
+### Device limit
+
+sporteurope.tv limits how many devices (sessions) an account may be signed in on, and every sign-in
+counts. `setv devices` shows them. Therefore the tool reuses its session for as long as it lasts, and
+`setv logout` ends it on the platform, which frees the slot.
+
+When a sign-in is refused because the limit is reached, the tool stops with exit code 4 and lists the
+devices. It only signs another device out if told so: once with `setv login --replace-oldest-device`,
+or always with `setv config set on-device-limit replace-oldest`. In both cases the device that was used
+least recently has to make room, which may be a person's phone or browser.
 
 ## Commands
 
-    setv login [--auto-close]     open the browser window and sign in by hand
+    setv login [--email <address>] [--password-stdin] [--replace-oldest-device]
+    setv logout                   end the session on the platform and delete it locally
     setv whoami                   account and channel of the session
+    setv devices                  devices signed in to the account, and the limit
     setv list [--status DRAFT|PUBLISHED|SCHEDULED] [--type LIVESTREAM|VIDEO] [--upcoming] [--limit N]
     setv show <id>                details of a post
     setv livestreams              stream inputs of the channel
@@ -53,12 +89,21 @@ machine you install it on. To run from the source tree without installing: `dotn
 - `create` always creates a draft. Publishing is a separate step.
 - `update` refuses to touch a post that is not a draft unless `--allow-published` is given.
 - `--start` is local time of this computer. A time with an offset (`2026-11-29T15:45+01:00`) is taken as is.
-- The read commands accept `--json` for the raw API answer. Stream keys, passphrases and tokens are
-  replaced by `<hidden>` in every output.
+- The read commands accept `--json` for the raw API answer. Stream keys, passphrases, tokens and the
+  signed links that sign a device out are replaced by `<hidden>` in every output.
 - Hashtags in a description become tags of the post on the platform.
 - Limits of the platform: title 10 to 250 characters, description 10 to 1200 characters.
 
-Exit codes: `0` success, `1` error, `3` not signed in (no session, session expired, or sign-in not completed).
+### Exit codes
+
+| Code | Meaning |
+|---|---|
+| 0 | success |
+| 1 | error (message on standard error) |
+| 3 | not signed in: no session and no sign-in data, session expired without sign-in data, or sign-in rejected |
+| 4 | sign-in refused because the device limit is reached |
+
+A rejected sign-in is never repeated automatically, because repeated failures can lock an account.
 
 ## Configuration
 
@@ -66,24 +111,30 @@ Exit codes: `0` success, `1` error, `3` not signed in (no session, session expir
 |---|---|---|
 | `language` | Content language of new posts and of API answers: `de`, `en`, `it` or `fr`. Per call: `--language`. | `de` |
 | `default-livestream` | Stream input (name or id) used by `create` without `--livestream`. A channel with a single input needs neither. | none |
-| `browser` | Browser channel of the session profile: `chrome`, `msedge`, ... or `chromium`. | `chrome` |
+| `email` | E-mail address of the account. | none |
+| `credential-command` | Command that prints the password, see [Signing in](#signing-in). | none |
+| `on-device-limit` | `fail` or `replace-oldest`, see [Device limit](#device-limit). | `fail` |
 
 ## Files
 
-Everything is stored below `%LOCALAPPDATA%\setv-cli` (Linux/macOS: the local application data directory,
-e.g. `~/.local/share/setv-cli`). Set the environment variable `SETV_HOME` to use another directory, for
-example to keep several accounts apart.
+Everything is stored below `%LOCALAPPDATA%\setv-cli` (Linux: `~/.local/share/setv-cli`). Set the
+environment variable `SETV_HOME` to use another directory, for example to keep several accounts apart.
 
-- `profile/` - browser profile with the session
+- `session.json` - the session cookies. Treat the file like a password: whoever has it has access to
+  the account. On Windows it is encrypted for the current user (DPAPI), elsewhere it is readable by its
+  owner only.
 - `config.json` - the configuration above
 
 ## Interface used
 
-Base `https://api.sporteurope.tv/api`, cookie session. Writing calls send the header `X-XSRF-TOKEN` with
-the value of the cookie `XSRF-TOKEN` (refreshed by `GET web/personal/csrf`).
+Base `https://api.sporteurope.tv/api`, cookie session (`cs`). Writing calls send the header
+`X-XSRF-TOKEN` with the value of the cookie `XSRF-TOKEN` (refreshed by `GET web/personal/csrf`).
 
 | Purpose | Call |
 |---|---|
+| Sign in | `POST web/auth/login` with `email` and `password`; 409 with the device list at the device limit |
+| Sign out | `POST web/personal/auth/logout` |
+| Devices | `GET web/personal/devices`; each entry carries a signed `delete_url` (`DELETE`) |
 | Account and channel | `GET web/personal/user` |
 | List posts | `GET frontend/personal/assets?page=&per_page=` |
 | Read / change a post | `GET` / `PUT frontend/personal/assets/{id}` (`PUT` takes the complete post) |
@@ -91,16 +142,21 @@ the value of the cookie `XSRF-TOKEN` (refreshed by `GET web/personal/csrf`).
 | Stream inputs | `GET frontend/personal/livestreams` |
 | Upload an image | `POST frontend/personal/media-files/images` returns `upload_url`; then multipart `POST` with field `file` |
 
-A session that answers 401 after some days is often not signed out: the website renews it while a page
-loads. The tool does the same once (loads the start page in the background) before it asks for a new sign-in.
-
 ## Development
 
     dotnet build
     dotnet test
 
-The tests cover everything that does not need the website: request bodies, time conversion, hiding of
-secrets, choice of the stream input.
+The tests run against a stand-in for the API and cover sign-in, session renewal, the device limit,
+request bodies, time conversion and the hiding of secrets.
+
+Versions follow [Nerdbank.GitVersioning](https://github.com/dotnet/Nerdbank.GitVersioning): `version.json`
+holds major and minor, the patch number is the count of commits since that file last changed, and every
+build carries its commit id (`setv --version`, e.g. `0.2.7+1a2b3c4d5e`). To release, run the *Release*
+workflow on `main` (`gh workflow run release.yml`): it creates the tag `v<version>` and a GitHub release
+with the executables. The same executables can be built locally:
+
+    dotnet publish src/Setv -c Release -r linux-x64 --self-contained -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true
 
 ## License
 

@@ -22,7 +22,7 @@ internal static class ReadCommands
             }
             var profile = user.At("profile");
             Console.WriteLine($"Account: {user.Str("name")}");
-            Console.WriteLine($"Channel: {profile.Str("name")} | {BrowserProfile.Site}/{profile.Str("slug")} | id: {profile.Str("id")} | verified: {profile.Str("verified")}");
+            Console.WriteLine($"Channel: {profile.Str("name")} | {SporteuropeClient.Site}/{profile.Str("slug")} | id: {profile.Str("id")} | verified: {profile.Str("verified")}");
         }));
         return command;
     }
@@ -99,7 +99,7 @@ internal static class ReadCommands
                 var input = link.At("livestream");
                 Console.WriteLine($"Stream:      {input.Str("name")} | id: {link.Str("live_stream_id")} | connected: {input.Str("is_connected")} | status: {input.Str("mux_status")}");
             }
-            Console.WriteLine($"Link:        {BrowserProfile.Site}/{asset.At("profile").Str("slug")}/{asset.Str("slug")}");
+            Console.WriteLine($"Link:        {SporteuropeClient.Site}/{asset.At("profile").Str("slug")}/{asset.Str("slug")}");
             Console.WriteLine("Description:");
             Console.WriteLine(asset.At("description_i18n").Str(language) ?? "");
         }));
@@ -119,6 +119,25 @@ internal static class ReadCommands
             }
             foreach (var input in inputs)
                 Console.WriteLine($"{input.Str("name"),-24} {input.Str("id")}  permanent={input.Str("permanent")} connected={input.Str("is_connected")} status={input.Str("mux_status")} ingest={input.Str("input_url")}");
+        }));
+        return command;
+    }
+
+    public static Command Devices()
+    {
+        var command = new Command("devices", "List the devices (sessions) signed in to the account and the account's device limit.") { CommandSupport.Json };
+        command.SetAction((parse, _) => CommandSupport.WithSessionAsync(parse, async (session, _) =>
+        {
+            var answer = await session.DevicesAsync();
+            if (parse.GetValue(CommandSupport.Json))
+            {
+                Console.WriteLine(Secrets.Scrub(answer).ToPrettyJson());
+                return;
+            }
+            var devices = Device.Parse(answer);
+            foreach (var device in devices)
+                Console.WriteLine(device.Describe() + (device.IsCurrent ? "  <- this session" : ""));
+            Console.WriteLine($"({devices.Count} of {answer.Str("device_limit") ?? "?"} devices in use)");
         }));
         return command;
     }

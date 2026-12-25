@@ -40,10 +40,11 @@ internal static class TimeFormat
     public static string ToLocalDisplay(string? apiTime, TimeZoneInfo? zone = null)
     {
         if (string.IsNullOrEmpty(apiTime)) return "-";
-        return TryParseApi(apiTime, out var time)
-            ? TimeZoneInfo.ConvertTime(time, zone ?? TimeZoneInfo.Local).ToString("ddd yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)
-            : apiTime;
+        return TryParseApi(apiTime, out var time) ? ToLocalDisplay(time, zone) : apiTime;
     }
+
+    public static string ToLocalDisplay(DateTimeOffset time, TimeZoneInfo? zone = null) =>
+        TimeZoneInfo.ConvertTime(time, zone ?? TimeZoneInfo.Local).ToString("ddd yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
 
     public static bool TryParseApi(string? apiTime, out DateTimeOffset time) =>
         DateTimeOffset.TryParse(apiTime, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out time);

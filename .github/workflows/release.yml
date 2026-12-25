@@ -1,0 +1,44 @@
+name: Release
+
+# Started by hand: Actions > Release > Run workflow, or "gh workflow run release.yml".
+# Builds main, takes the version from version.json and the git history (Nerdbank.GitVersioning) and
+# publishes the GitHub release v<version> with self-contained single-file executables. Because the
+# workflow creates the tag itself, tag and built version cannot drift apart.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the version counts the commits since version.json last changed
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet test --configuration Release
+      - name: Determine version
+        id: version
+        run: echo "version=$(dotnet msbuild src/Setv -nologo -t:GetBuildVersion -getProperty:BuildVersionSimple)" >> "$GITHUB_OUTPUT"
+      - name: Publish executables
+        run: |
+          for rid in win-x64 linux-x64 linux-arm64; do
+            dotnet publish src/Setv --configuration Release --runtime "$rid" --self-contained \
+              -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:DebugType=none \
+              --output "publish/$rid"
+          done
+          mkdir release
+          cp publish/win-x64/setv.exe release/setv-win-x64.exe
+          cp publish/linux-x64/setv release/setv-linux-x64
+          cp publish/linux-arm64/setv release/setv-linux-arm64
+          (cd release && sha256sum setv-* > SHA256SUMS)
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: gh release create "v$VERSION" release/* --target "$GITHUB_SHA" --title "setv $VERSION" --generate-notes

@@ -35,6 +35,9 @@ internal static class JsonExtensions
     public static int? Int(this JsonNode? node, string key) =>
         node.At(key) is JsonValue v && v.TryGetValue<int>(out var number) ? number : null;
 
+    public static long? Long(this JsonNode? node, string key) =>
+        node.At(key) is JsonValue v && v.TryGetValue<long>(out var number) ? number : null;
+
     public static bool Flag(this JsonNode? node, string key) =>
         node.At(key) is JsonValue v && v.GetValueKind() == JsonValueKind.True;
 

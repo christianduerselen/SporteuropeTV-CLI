@@ -27,11 +27,14 @@ internal static class CommandSupport
         return parse.GetValue(Language) is { } language ? settings with { Language = language } : settings;
     }
 
-    /// <summary>Runs <paramref name="action"/> with an open session and closes the browser afterwards.</summary>
-    public static async Task<int> WithSessionAsync(ParseResult parse, Func<SporteuropeSession, Settings, Task> action)
+    /// <summary>
+    /// Runs <paramref name="action"/> with the stored session. If there is none, or it has expired, the
+    /// client signs in by itself when sign-in data is configured.
+    /// </summary>
+    public static async Task<int> WithSessionAsync(ParseResult parse, Func<SporteuropeClient, Settings, Task> action)
     {
         var settings = ResolveSettings(parse);
-        await using var session = await SporteuropeSession.OpenAsync(settings);
+        using var session = new SporteuropeClient(settings, SessionStore.Default, new CredentialProvider(settings));
         await action(session, settings);
         return ExitCodes.Ok;
     }

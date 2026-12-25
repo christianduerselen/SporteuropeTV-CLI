@@ -9,7 +9,7 @@ internal static partial class Secrets
 {
     public const string Placeholder = "<hidden>";
 
-    [GeneratedRegex("stream_key|passphrase|^pin$|token|secret|password", RegexOptions.IgnoreCase)]
+    [GeneratedRegex("stream_key|passphrase|^pin$|token|secret|password|^delete_url$|^clear_all_devices_url$", RegexOptions.IgnoreCase)]
     private static partial Regex SecretName();
 
     /// <summary>A copy of <paramref name="node"/> in which every text value with a secret-looking name is replaced.</summary>

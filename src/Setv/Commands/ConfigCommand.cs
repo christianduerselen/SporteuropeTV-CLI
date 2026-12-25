@@ -6,7 +6,7 @@ namespace SporteuropeTV.Cli.Commands;
 /// <summary>Shows and changes the stored defaults.</summary>
 internal static class ConfigCommand
 {
-    private static readonly string[] Keys = ["language", "default-livestream", "browser"];
+    private static readonly string[] Keys = ["language", "default-livestream", "email", "credential-command", "on-device-limit"];
 
     public static Command Create()
     {
@@ -46,15 +46,25 @@ internal static class ConfigCommand
         switch (key)
         {
             case "language":
-                if (value is not null && !AssetBodies.Languages.Contains(value))
-                    throw new SetvException($"Unknown language \"{value}\". Possible: {string.Join(", ", AssetBodies.Languages)}.");
+                RequireOneOf(key, value, AssetBodies.Languages);
                 return settings with { Language = value ?? defaults.Language };
             case "default-livestream":
                 return settings with { DefaultLivestream = value };
-            case "browser":
-                return settings with { Browser = value ?? defaults.Browser };
+            case "email":
+                return settings with { Email = value };
+            case "credential-command":
+                return settings with { CredentialCommand = value };
+            case "on-device-limit":
+                RequireOneOf(key, value, [Settings.FailOnDeviceLimit, Settings.ReplaceOldestOnDeviceLimit]);
+                return settings with { OnDeviceLimit = value ?? defaults.OnDeviceLimit };
             default:
                 throw new SetvException($"Unknown setting \"{key}\". Possible: {string.Join(", ", Keys)}.");
+        }
+
+        static void RequireOneOf(string key, string? value, string[] allowed)
+        {
+            if (value is not null && !allowed.Contains(value))
+                throw new SetvException($"Unknown value \"{value}\" for {key}. Possible: {string.Join(", ", allowed)}.");
         }
     }
 
@@ -62,8 +72,10 @@ internal static class ConfigCommand
     {
         Console.WriteLine($"language:           {settings.Language}");
         Console.WriteLine($"default-livestream: {settings.DefaultLivestream ?? "-"}");
-        Console.WriteLine($"browser:            {settings.Browser}");
+        Console.WriteLine($"email:              {settings.Email ?? "-"}");
+        Console.WriteLine($"credential-command: {settings.CredentialCommand ?? "-"}");
+        Console.WriteLine($"on-device-limit:    {settings.OnDeviceLimit}");
         Console.WriteLine($"config file:        {AppPaths.ConfigFile}");
-        Console.WriteLine($"session profile:    {AppPaths.Profile}");
+        Console.WriteLine($"session file:       {AppPaths.SessionFile}{(File.Exists(AppPaths.SessionFile) ? "" : " (none yet)")}");
     }
 }

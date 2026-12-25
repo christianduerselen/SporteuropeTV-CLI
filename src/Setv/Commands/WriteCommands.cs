@@ -10,7 +10,7 @@ namespace SporteuropeTV.Cli.Commands;
 /// </summary>
 internal static class WriteCommands
 {
-    private const string EditUrl = BrowserProfile.Site + "/profil/einstellungen/creator/medien/";
+    private const string EditUrl = SporteuropeClient.Site + "/profil/einstellungen/creator/medien/";
 
     public static Command Create()
     {
@@ -154,7 +154,7 @@ internal static class WriteCommands
         throw new SetvException($"Stream input \"{wanted}\" not found. Available: {available}");
     }
 
-    private static async Task<string> ResolveLivestreamAsync(SporteuropeSession session, string? wanted) =>
+    private static async Task<string> ResolveLivestreamAsync(SporteuropeClient session, string? wanted) =>
         PickLivestream(await session.LivestreamsAsync(), NullIfEmpty(wanted));
 
     private static Option<string?> DescriptionOption() => new("--description") { Description = "Description text." };

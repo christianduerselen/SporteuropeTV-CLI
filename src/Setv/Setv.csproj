@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -8,21 +8,21 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Only culture-independent formatting is used, so the tool also starts where no ICU library is installed. -->
+    <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
 
+  <!-- The version comes from version.json and the git history (Nerdbank.GitVersioning, see Directory.Build.props). -->
   <PropertyGroup>
     <PackAsTool>true</PackAsTool>
     <ToolCommandName>setv</ToolCommandName>
     <PackageId>SporteuropeTV.Cli</PackageId>
-    <Version>0.1.0</Version>
     <Authors>Christian Dürselen</Authors>
     <Description>Unofficial command-line client for the creator area of sporteurope.tv: list, inspect, create and publish posts and livestreams.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageProjectUrl>https://github.com/christianduerselen/SporteuropeTV-CLI</PackageProjectUrl>
     <RepositoryUrl>https://github.com/christianduerselen/SporteuropeTV-CLI</RepositoryUrl>
-    <!-- NU5111: Playwright's driver ships helper scripts that NuGet would not run on install; they are not meant to. -->
-    <NoWarn>$(NoWarn);NU5111</NoWarn>
     <PackageOutputPath>$(MSBuildThisFileDirectory)..\..\artifacts</PackageOutputPath>
   </PropertyGroup>
 
@@ -32,8 +32,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.Playwright" Version="1.66.1" />
     <PackageReference Include="System.CommandLine" Version="3.0.1" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="11.0.1" />
   </ItemGroup>
 
 </Project>

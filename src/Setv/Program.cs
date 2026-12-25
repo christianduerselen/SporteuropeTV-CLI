@@ -1,15 +1,17 @@
 ﻿using System.CommandLine;
 using System.Text;
-using Microsoft.Playwright;
 using SporteuropeTV.Cli;
 using SporteuropeTV.Cli.Commands;
 
 Console.OutputEncoding = Encoding.UTF8;
+if (Console.IsInputRedirected) Console.InputEncoding = Encoding.UTF8; // a piped password may contain non-ASCII characters
 
 var root = new RootCommand("Unofficial command-line client for the creator area of sporteurope.tv.")
 {
     LoginCommand.Create(),
+    LoginCommand.Logout(),
     ReadCommands.WhoAmI(),
+    ReadCommands.Devices(),
     ReadCommands.List(),
     ReadCommands.Show(),
     ReadCommands.Livestreams(),
@@ -31,8 +33,13 @@ catch (SetvException e)
     Console.Error.WriteLine(e.Message);
     return e.ExitCode;
 }
-catch (PlaywrightException e)
+catch (HttpRequestException e)
 {
-    Console.Error.WriteLine($"Browser error: {e.Message}");
+    Console.Error.WriteLine($"Network error: {e.Message}");
+    return ExitCodes.Error;
+}
+catch (TaskCanceledException)
+{
+    Console.Error.WriteLine("Network error: sporteurope.tv did not answer in time.");
     return ExitCodes.Error;
 }
