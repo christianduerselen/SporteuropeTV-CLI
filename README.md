@@ -252,8 +252,9 @@ The tests run against a stand-in for the API and cover sign-in, session renewal,
 request bodies, time conversion, the hiding of secrets and the choice and verification of an update.
 
 Versions follow [Nerdbank.GitVersioning](https://github.com/dotnet/Nerdbank.GitVersioning): `version.json`
-holds the version, `{height}` in it is the count of commits since that file last changed, and every
-build carries its commit id (`setv --version`, e.g. `1.0.0-beta1.7+1a2b3c4d5e`). To release, run the
+holds major and minor, the patch number is the count of commits since that file last changed (starting at
+0, so the commit that set `1.0` is `1.0.0`), and every build carries its commit id (`setv --version`, e.g.
+`1.0.3+1a2b3c4d5e`). To release, run the
 *Release* workflow on `main` (`gh workflow run release.yml`): it creates the tag `v<version>` and a GitHub
 release with the executables, the .NET tool package and their checksums. A version with a prerelease part such as `-beta1.7` becomes a GitHub
 pre-release, which the `releases/latest` links above skip. The same executables can be built locally:
