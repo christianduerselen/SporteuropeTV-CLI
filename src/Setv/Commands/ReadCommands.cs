@@ -70,7 +70,7 @@ internal static class ReadCommands
             }
             foreach (var asset in rows)
                 Console.WriteLine($"{TimeFormat.ToLocalDisplay(asset.Str("content_start_date")),-20} {asset.Str("status"),-10} {asset.Str("type"),-10} {asset.Str("id")}  {asset.Str("name")}");
-            Console.WriteLine($"({rows.Count} posts, {pagesRead} page(s) read)");
+            Console.WriteLine($"({rows.Count} posts, {pagesRead} page(s) read, times in {TimeFormat.ZoneName})");
         }));
         return command;
     }
@@ -91,7 +91,7 @@ internal static class ReadCommands
             Console.WriteLine($"Title:       {asset.Str("name")}");
             Console.WriteLine($"Id / slug:   {asset.Str("id")} / {asset.Str("slug")}");
             Console.WriteLine($"Status/type: {asset.Str("status")} / {asset.Str("type")}");
-            Console.WriteLine($"Start:       {TimeFormat.ToLocalDisplay(asset.Str("content_start_date"))} (local time)");
+            Console.WriteLine($"Start:       {TimeFormat.ToDisplayWithZone(asset.Str("content_start_date"))}");
             Console.WriteLine($"Tags:        {string.Join(", ", asset.At("tags").Items().Select(t => t.Str("name")))}");
             Console.WriteLine($"Image id:    {asset.At("image_id_i18n").Str(language) ?? "-"}");
             foreach (var link in asset.At("live_streams").Items())

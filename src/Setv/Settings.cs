@@ -45,6 +45,12 @@ internal sealed record Settings
     /// <summary>Name or id of the stream input used by "create" when --livestream is not given.</summary>
     public string? DefaultLivestream { get; init; }
 
+    /// <summary>
+    /// Time zone start times are entered and shown in, e.g. "Europe/Berlin". Without it the zone of this
+    /// computer is used, which on a server is usually UTC.
+    /// </summary>
+    public string? TimeZone { get; init; }
+
     /// <summary>E-mail address of the account, for signing in without a prompt.</summary>
     public string? Email { get; init; }
 

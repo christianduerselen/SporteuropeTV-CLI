@@ -23,6 +23,7 @@ var root = new RootCommand("Unofficial command-line client for the creator area 
     ConfigCommand.Create(),
 };
 root.Options.Add(CommandSupport.Language);
+root.Options.Add(CommandSupport.TimeZone);
 
 try
 {

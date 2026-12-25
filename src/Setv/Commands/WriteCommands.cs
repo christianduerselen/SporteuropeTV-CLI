@@ -11,13 +11,14 @@ namespace SporteuropeTV.Cli.Commands;
 internal static class WriteCommands
 {
     private const string EditUrl = SporteuropeClient.Site + "/profil/einstellungen/creator/medien/";
+    private const string StartHelp = "Start of the broadcast, in the time zone of --time-zone or the configured time-zone, else of this computer. A time with an offset (\"2026-11-29T15:45+01:00\") is taken as is.";
 
     public static Command Create()
     {
         var title = new Option<string>("--title") { Description = "Title of the post.", Required = true };
         var description = DescriptionOption();
         var descriptionFile = DescriptionFileOption();
-        var start = new Option<string>("--start") { Description = "Start of the broadcast in local time, e.g. \"2026-11-29 15:45\".", Required = true };
+        var start = new Option<string>("--start") { Description = StartHelp + " E.g. \"2026-11-29 15:45\".", Required = true };
         var image = ImageOption();
         var livestream = new Option<string?>("--livestream") { Description = "Name or id of the stream input (see \"setv livestreams\"). Defaults to the configured default-livestream." };
 
@@ -38,7 +39,7 @@ internal static class WriteCommands
                     imagePath is null ? null : "<uploaded on create>");
                 Console.WriteLine("DRY RUN - nothing was created. With --yes this draft is created:\n");
                 Console.WriteLine(preview.ToPrettyJson());
-                Console.WriteLine($"\nStart in local time: {TimeFormat.ToLocalDisplay(startUtc)} | image: {imagePath ?? "-"}");
+                Console.WriteLine($"\nStart: {TimeFormat.ToDisplayWithZone(startUtc)} | image: {imagePath ?? "-"}");
                 return;
             }
 
@@ -46,6 +47,7 @@ internal static class WriteCommands
             var body = AssetBodies.NewLivestreamDraft(session.Language, titleText, descriptionText, livestreamId, startUtc, imageId);
             var created = (await session.CallAsync("POST", "frontend/personal/assets", body)).Unwrap("data");
             Console.WriteLine($"Draft created: {created.Str("id")} | {created.Str("status")} | {created.Str("name")}");
+            Console.WriteLine($"Start: {TimeFormat.ToDisplayWithZone(created.Str("content_start_date") ?? startUtc)}");
             Console.WriteLine($"Edit: {EditUrl}{created.Str("id")}");
         }));
         return command;
@@ -57,7 +59,7 @@ internal static class WriteCommands
         var title = new Option<string?>("--title") { Description = "New title." };
         var description = DescriptionOption();
         var descriptionFile = DescriptionFileOption();
-        var start = new Option<string?>("--start") { Description = "New start of the broadcast in local time." };
+        var start = new Option<string?>("--start") { Description = "New start. " + StartHelp };
         var image = ImageOption();
         var allowPublished = new Option<bool>("--allow-published") { Description = "Also change a post that is not a draft, i.e. one the audience can already see." };
 
@@ -87,12 +89,14 @@ internal static class WriteCommands
             {
                 Console.WriteLine($"DRY RUN - nothing was changed. With --yes these are changed: {string.Join(", ", changes)}\n");
                 Console.WriteLine(body.ToPrettyJson());
+                if (changes.Contains("start")) Console.WriteLine($"\nStart: {TimeFormat.ToDisplayWithZone(body.Str("content_start_date"))}");
                 return;
             }
 
             if (imagePath is not null) body["image_id_i18n"]![language] = await session.UploadImageAsync(imagePath);
             var updated = (await session.CallAsync("PUT", $"frontend/personal/assets/{Uri.EscapeDataString(assetId)}", body)).Unwrap("data");
             Console.WriteLine($"Updated: {string.Join(", ", changes)} | {updated.Str("id") ?? assetId} | {updated.Str("status")} | {updated.Str("name")}");
+            if (changes.Contains("start")) Console.WriteLine($"Start: {TimeFormat.ToDisplayWithZone(updated.Str("content_start_date") ?? body.Str("content_start_date"))}");
         }));
         return command;
     }

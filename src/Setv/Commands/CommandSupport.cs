@@ -8,6 +8,12 @@ internal static class CommandSupport
 {
     public static readonly Option<string?> Language = CreateLanguageOption();
 
+    public static readonly Option<string?> TimeZone = new("--time-zone")
+    {
+        Description = "Time zone start times are entered and shown in, e.g. Europe/Berlin. Defaults to the configured time-zone, else to the zone of this computer.",
+        Recursive = true,
+    };
+
     public static readonly Option<bool> Json = new("--json")
     {
         Description = "Print the API answer as JSON (stream keys and other secrets are hidden).",
@@ -24,7 +30,10 @@ internal static class CommandSupport
     public static Settings ResolveSettings(ParseResult parse)
     {
         var settings = Settings.Load();
-        return parse.GetValue(Language) is { } language ? settings with { Language = language } : settings;
+        if (parse.GetValue(Language) is { } language) settings = settings with { Language = language };
+        if (parse.GetValue(TimeZone) is { } zone) settings = settings with { TimeZone = zone };
+        if (!string.IsNullOrWhiteSpace(settings.TimeZone)) TimeFormat.UseZone(settings.TimeZone);
+        return settings;
     }
 
     /// <summary>

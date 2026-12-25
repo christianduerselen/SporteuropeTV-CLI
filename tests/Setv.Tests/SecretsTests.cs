@@ -74,6 +74,13 @@ public class ConfigTests
     }
 
     [Fact]
+    public void Time_zone_is_checked_when_it_is_set()
+    {
+        Assert.Equal("Europe/Berlin", ConfigCommand.Apply(new Settings(), "time-zone", " Europe/Berlin ").TimeZone);
+        Assert.Throws<SetvException>(() => ConfigCommand.Apply(new Settings(), "time-zone", "Europe/Jena"));
+        Assert.Null(ConfigCommand.Apply(new Settings { TimeZone = "UTC" }, "time-zone", null).TimeZone);
+    }
+    [Fact]
     public void Unknown_language_is_rejected() =>
         Assert.Throws<SetvException>(() => ConfigCommand.Apply(new Settings(), "language", "es"));
 }

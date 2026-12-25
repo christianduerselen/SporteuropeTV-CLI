@@ -6,7 +6,7 @@ namespace SporteuropeTV.Cli.Commands;
 /// <summary>Shows and changes the stored defaults.</summary>
 internal static class ConfigCommand
 {
-    private static readonly string[] Keys = ["language", "default-livestream", "email", "credential-command", "on-device-limit"];
+    private static readonly string[] Keys = ["language", "default-livestream", "time-zone", "email", "credential-command", "on-device-limit"];
 
     public static Command Create()
     {
@@ -50,6 +50,10 @@ internal static class ConfigCommand
                 return settings with { Language = value ?? defaults.Language };
             case "default-livestream":
                 return settings with { DefaultLivestream = value };
+            case "time-zone":
+                // Looked up now, so that a typo fails here and not at the next create.
+                if (value is not null) TimeFormat.FindZone(value);
+                return settings with { TimeZone = value?.Trim() };
             case "email":
                 return settings with { Email = value };
             case "credential-command":
@@ -72,6 +76,7 @@ internal static class ConfigCommand
     {
         Console.WriteLine($"language:           {settings.Language}");
         Console.WriteLine($"default-livestream: {settings.DefaultLivestream ?? "-"}");
+        Console.WriteLine($"time-zone:          {settings.TimeZone ?? $"- (zone of this computer: {TimeZoneInfo.Local.Id})"}");
         Console.WriteLine($"email:              {settings.Email ?? "-"}");
         Console.WriteLine($"credential-command: {settings.CredentialCommand ?? "-"}");
         Console.WriteLine($"on-device-limit:    {settings.OnDeviceLimit}");

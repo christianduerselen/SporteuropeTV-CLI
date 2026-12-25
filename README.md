@@ -93,7 +93,8 @@ least recently has to make room, which may be a person's phone or browser.
 - `create` always creates a draft. Publishing is a separate step.
 - `update` and `delete` refuse to touch a post that is not a draft unless `--allow-published` is given.
 - `delete` cannot be undone. The platform may still list the post for a few seconds after it confirmed the deletion.
-- `--start` is local time of this computer. A time with an offset (`2026-11-29T15:45+01:00`) is taken as is.
+- `--start` is read in the [time zone](#time-zone) of the tool. A time with an offset (`2026-11-29T15:45+01:00`) is
+  taken as is.
 - The read commands accept `--json` for the raw API answer. Stream keys, passphrases, tokens and the
   signed links that sign a device out are replaced by `<hidden>` in every output.
 - Hashtags in a description become tags of the post on the platform.
@@ -110,12 +111,33 @@ least recently has to make room, which may be a person's phone or browser.
 
 A rejected sign-in is never repeated automatically, because repeated failures can lock an account.
 
-## Configuration
+## Time zone
 
+The platform stores every start as a moment in UTC and shows it to each viewer in the viewer's own zone.
+`setv` therefore has to know which zone a time such as `2026-11-29 15:45` is meant in. By default that is
+the zone of the computer it runs on - on a server usually UTC, which puts every start off by the distance
+between UTC and the venue. Set the zone of the venue once:
+
+    setv config set time-zone Europe/Berlin
+
+or per call with `--time-zone Europe/Berlin`. Summer and winter time are then handled by the zone, which a
+fixed offset in `--start` does not do. Names like `Europe/Berlin` and Windows names like
+`W. Europe Standard Time` work on every system; on Linux the zones themselves come from the system's time
+zone data (package `tzdata`).
+
+All times the tool prints are in the same zone, and it says which one, together with the distance from UTC
+at that moment:
+
+    Start:       Sun 2026-11-29 15:45 (Europe/Berlin, UTC+01:00)
+
+`--json` output is the platform's own answer and stays in UTC.
+
+## Configuration
 | Key | Meaning | Default |
 |---|---|---|
 | `language` | Content language of new posts and of API answers: `de`, `en`, `it` or `fr`. Per call: `--language`. | `de` |
 | `default-livestream` | Stream input (name or id) used by `create` without `--livestream`. A channel with a single input needs neither. | none |
+| `time-zone` | Zone that start times are entered and shown in, see [Time zone](#time-zone). | zone of this computer |
 | `email` | E-mail address of the account. | none |
 | `credential-command` | Command that prints the password, see [Signing in](#signing-in). | none |
 | `on-device-limit` | `fail` or `replace-oldest`, see [Device limit](#device-limit). | `fail` |
